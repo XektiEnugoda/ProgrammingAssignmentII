@@ -120,8 +120,9 @@ class ClientHandler:
         self.username = username.strip()
 
         # automatically join general public group
-        self.join_group({"group_id": "1"})
-        
+        if not self.join_group({"group_id": "1"}):
+            self.username = None
+            return  
 
     def get_groups(self, request):
         group_list =[]
@@ -136,3 +137,77 @@ class ClientHandler:
             "status": "success",
             "groups": group_list
         })
+
+    def join_group(self, request):
+        group_id = str(request.get("group.id", "1"))
+
+        # validate the group user wants to join
+        if group_id not in groups:
+            self.send_message({
+                "status": "error",
+                "message": "Group does not exist."
+            })
+            return False
+
+        group = groups[group_id]
+        with server_lock:
+            # check if user already joined
+            if self in group["members"]:
+                self.send_message({
+                    "status": "error",
+                    "message": "You already joined this group."
+                })
+                return False
+
+            # check if another member has the same username
+            username_exists = any(
+                member.username == self.username
+                for member in group["members"]
+            )
+
+            if username_exists:
+                self.send_message({
+                    "status": "error",
+                    "message": "Username already taken."
+                })
+                return False
+
+            # add user to group
+                # save existing group members
+            previous_users = [
+                member.username
+                for member in group["members"]
+            ]
+            group["members"].append(self)               # add user to group list
+            self.joined_groups.append(group_id)         # update user's list of groups for their view
+            recent_messages = group["messages"][-2:]    # get the last 2 messages efore user joined
+
+            other_members = [
+                member
+                for member in groups["members"]
+                if member != self
+            ]
+
+            self.send_message({
+                "status": "success",
+                "message": "You joined " + group["name"],
+                "users": previous_users
+            })
+
+            # send last 2 most recent messages
+            self.send_message({
+                "status": "success",
+                "type": "history",
+                "messages": recent_messages
+            })
+
+            # notify group when someone joins
+            for member in other_members:
+                member.send_message({
+                    "type": "user_joined",
+                    "username": self.username
+                })
+            return True
+        
+
+    
