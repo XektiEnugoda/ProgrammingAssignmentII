@@ -83,9 +83,12 @@ public class Client {
     public void requestUsers() {
 
         String json =
-                "{"
-                + "\"command\":\"users\""
-                + "}";
+            "{"
+            + ""command":"users","
+            + ""group_id":""
+            + group
+            + """
+            + "}";
 
         sendRequest(json);
     }
@@ -123,7 +126,7 @@ public class Client {
                 "{"
                 + "\"command\":\"leave\","
                 + "\"group_id\":\""
-                + group_id
+                + group
                 + "\""
                 + "}";
 
@@ -140,12 +143,15 @@ public class Client {
                 keyboard.nextLine();
 
         String json =
-                "{"
-                + "\"command\":\"message\","
-                + "\"message_id\":\""
-                + id
-                + "\""
-                + "}";
+            "{"
+            + ""command":"message","
+            + ""group_id":""
+            + group
+            + "","
+            + ""message_id":""
+            + id
+            + """
+            + "}";
 
         sendRequest(json);
     }
