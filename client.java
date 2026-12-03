@@ -102,7 +102,7 @@ public class Client {
         String json =
                 "{"
                 + "\"command\":\"join\","
-                + "\"group\":\""
+                + "\"group_id\":\""
                 + group
                 + "\""
                 + "}";

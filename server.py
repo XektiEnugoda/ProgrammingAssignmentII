@@ -139,7 +139,7 @@ class ClientHandler:
         })
 
     def join_group(self, request):
-        group_id = str(request.get("group_id ", "1"))
+        group_id = str(request.get("group_id", "1"))
 
         # validate the group client wants to join
         if group_id not in groups:
@@ -330,7 +330,20 @@ class ClientHandler:
                 "status": "error",
                 "message": "Message ID not found."
             })
+   
+    def remove_client(self):
 
+        with server_lock:
+
+            for group_id in list(self.joined_groups):
+
+                if group_id in groups:
+                    if self in groups[group_id]["members"]:
+
+                        groups[group_id]["members"].remove(self)
+
+            self.joined_groups.clear()
+    
     def leave_group(self,request):
         group_id = str(request.get("group_id",1))
 
