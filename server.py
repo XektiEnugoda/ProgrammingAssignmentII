@@ -139,9 +139,9 @@ class ClientHandler:
         })
 
     def join_group(self, request):
-        group_id = str(request.get("group.id", "1"))
+        group_id = str(request.get("group_id ", "1"))
 
-        # validate the group user wants to join
+        # validate the group client wants to join
         if group_id not in groups:
             self.send_message({
                 "status": "error",
@@ -150,64 +150,63 @@ class ClientHandler:
             return False
 
         group = groups[group_id]
+
         with server_lock:
-            # check if user already joined
+
+            # check if client already joined
             if self in group["members"]:
-                self.send_message({
-                    "status": "error",
-                    "message": "You already joined this group."
-                })
-                return False
+                error = "You already joined this group."
 
             # check if another member has the same username
-            username_exists = any(
-                member.username == self.username
-                for member in group["members"]
-            )
+            elif any(member.username == self.username for member in group["members"]):
+                error = "Username already taken."
 
-            if username_exists:
-                self.send_message({
-                    "status": "error",
-                    "message": "Username already taken."
-                })
-                return False
-
-            # add user to group
+            else:
+                error = None
+        
                 # save existing group members
-            previous_users = [
-                member.username
-                for member in group["members"]
-            ]
-            group["members"].append(self)               # add user to group list
-            self.joined_groups.append(group_id)         # update user's list of groups for their view
-            recent_messages = group["messages"][-2:]    # get the last 2 messages before user joined
+                previous_users = [
+                    member.username
+                    for member in group["members"]
+                ]
 
-            other_members = [
-                member
-                for member in groups["members"]
-                if member != self
-            ]
+                group["members"].append(self)               # add client to group list
+                self.joined_groups.append(group_id)         # update user's list of groups for their view
+                recent_messages = group["messages"][-2:]    # get the last 2 messages before client joined
 
+
+                other_members = [
+                    member
+                    for member in group["members"]
+                    if member != self
+                ]
+        if error:
             self.send_message({
-                "status": "success",
-                "message": "You joined " + group["name"],
-                "users": previous_users
+            "status": "error",
+            "message": error
             })
+            return False
+    
+        self.send_message({
+            "status": "success",
+            "message": "You joined " + group["name"],
+            "users": previous_users
+        })
 
-            # send last 2 most recent messages
-            self.send_message({
-                "status": "success",
-                "type": "history",
-                "messages": recent_messages
+        # send last 2 most recent messages
+        self.send_message({
+            "status": "success",
+            "type": "history",
+            "messages": recent_messages
+        })
+
+        # notify group when someone joins
+        for member in other_members:
+            member.send_message({
+                "type": "user_joined",
+                "username": self.username
             })
-
-            # notify group when someone joins
-            for member in other_members:
-                member.send_message({
-                    "type": "user_joined",
-                    "username": self.username
-                })
-            return True
+        return True
 
     def post_message(self, request):
 
@@ -216,7 +215,7 @@ class ClientHandler:
         subject = request.get("subject", "")
         body = request.get("body", "")
 
-        # check group exists and user is in it
+        # check group exists and client is in it
         with server_lock:
             if (group_id not in groups
                 or self not in groups[group_id]["members"]):
@@ -242,12 +241,12 @@ class ClientHandler:
                 group["messages"].append(new_message)       # save message in message list
                 members = list(group["members"])            # get list of current group members
 
-            # make sure user is in the group first to send message
-            if not is_member:
-                self.send_message({
-                    "status": "error",
-                    "message": "You must join this group first to send a message."
-                })
+        # make sure client is in the group first to send message
+        if not is_member:
+            self.send_message({
+                 "status": "error",
+                "message": "You must join this group first to send a message."
+            })
 
             # confirm the message was posted
             self.send_message({
@@ -331,3 +330,38 @@ class ClientHandler:
                 "status": "error",
                 "message": "Message ID not found."
             })
+
+    def leave_group(self,request):
+        group_id = str(request.get("group_id",1))
+
+        with server_lock:
+
+            if(group_id not in groups or self not in groups[group_id]["members"]):
+                is_member = False
+            else:
+                is_member = True
+
+                groups[group_id]["members"].remove(self)        # remove client from members list
+                self.joined_groups.remove(group_id)             # remove group from client's groups
+                other_members = list(groups[group_id]["members"])
+
+        if not is_member:
+            self.send_message({
+                "status": "error",
+                "message": "You are not a member of this group."
+            })
+            return
+    
+        # notify other users that client left 
+        for member in other_members:
+            member.send_message({
+                "type": "user_left",
+                "username": self.username
+            })
+
+        # confirm client left the group
+        self.send_message({
+            "status": "success",
+            "message": "You left " + groups[group_id]["name"]
+        })
+        
