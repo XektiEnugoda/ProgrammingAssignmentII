@@ -103,7 +103,7 @@ public class Client {
                 "{"
                 + "\"command\":\"join\","
                 + "\"group\":\""
-                + group
+                + group_id
                 + "\""
                 + "}";
 
@@ -143,7 +143,7 @@ public class Client {
                 "{"
                 + "\"command\":\"message\","
                 + "\"id\":\""
-                + id
+                + message_id
                 + "\""
                 + "}";
 
