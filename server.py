@@ -210,24 +210,26 @@ class ClientHandler:
 
     def post_message(self, request):
 
-        # get group, subject, message content/main body
+        # Get the group, subject, and message body.
         group_id = str(request.get("group_id", "1"))
         subject = request.get("subject", "")
         body = request.get("body", "")
 
-        # check group exists and client is in it
+        # Check that the group exists and the client is a member.
         with server_lock:
+
             if (group_id not in groups
                 or self not in groups[group_id]["members"]):
                 is_member = False
+
             else:
                 is_member = True
                 group = groups[group_id]
 
-                # assign unique message ID in group only
+                # Assign a unique message ID within this group.
                 message_id = len(group["messages"]) + 1
 
-                # new message
+                # Create the new message.
                 from datetime import datetime
 
                 new_message = {
@@ -235,36 +237,38 @@ class ClientHandler:
                     "sender": self.username,
                     "subject": subject,
                     "body": body,
-                    "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S") # YYYY-MM-DD HR:MIN:SEC
+                    "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 }
 
-                group["messages"].append(new_message)       # save message in message list
-                members = list(group["members"])            # get list of current group members
+                # Save the message and copy the current member list.
+                group["messages"].append(new_message)
+                members = list(group["members"])
 
-        # make sure client is in the group first to send message
+        # Reject clients who aren't members of the group.
         if not is_member:
             self.send_message({
-                 "status": "error",
+                "status": "error",
                 "message": "You must join this group first to send a message."
             })
+            return
 
-            # confirm the message was posted
-            self.send_message({
-                "status": "success",
-                "message": "Message posted successfully.",
-                "message_id": message_id
-            })
+        # Confirm that the message was posted.
+        self.send_message({
+            "status": "success",
+            "message": "Message posted successfully.",
+            "message_id": message_id
+        })
 
-            # notify members about new message posted
-            for member in members:
-                if member != self:
-                    member.send_message({
-                        "type": "new_message",
-                        "id": message_id,
-                        "sender": self.username,
-                        "subject": subject,
-                        "date": new_message["date"]
-                    })
+        # Notify all other members about the new message.
+        for member in members:
+            if member != self:
+                member.send_message({
+                    "type": "new_message",
+                    "id": message_id,
+                    "sender": self.username,
+                    "subject": subject,
+                    "date": new_message["date"]
+                })
 
     def get_user_list(self, request):
         group_id = str(request.get("group_id", 1))
@@ -305,7 +309,7 @@ class ClientHandler:
 
                 # look through the group's messages
                 for message in groups[group_id]["messages"]:
-                    if message["id"] == message_id:
+                    if str(message["id"]) == str(message_id):
                         found_message = message.copy()
                         break
 
