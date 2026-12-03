@@ -102,7 +102,7 @@ public class Client {
         String json =
                 "{"
                 + "\"command\":\"join\","
-                + "\"group\":\""
+                + "\"group_id\":\""
                 + group_id
                 + "\""
                 + "}";
@@ -122,8 +122,8 @@ public class Client {
         String json =
                 "{"
                 + "\"command\":\"leave\","
-                + "\"group\":\""
-                + group
+                + "\"group_id\":\""
+                + group_id
                 + "\""
                 + "}";
 
@@ -142,7 +142,7 @@ public class Client {
         String json =
                 "{"
                 + "\"command\":\"message\","
-                + "\"id\":\""
+                + "\"message_id\":\""
                 + message_id
                 + "\""
                 + "}";
