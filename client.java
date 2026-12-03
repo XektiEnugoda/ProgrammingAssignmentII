@@ -88,7 +88,7 @@ public class Client {
             + ""group_id":""
             + group
             + """
-            + "}";
+            + "}";""""
 
         sendRequest(json);
     }
