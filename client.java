@@ -80,15 +80,43 @@ public class Client {
         sendRequest(json);
     }
 
-    public void requestUsers() {
+    public void postMessage() {
+
+        System.out.print("Group ID: ");
+        String group = keyboard.nextLine();
+
+        System.out.print("Subject: ");
+        String subject = keyboard.nextLine();
+
+        System.out.print("Message: ");
+        String body = keyboard.nextLine();
 
         String json =
-                "{"
-                + "\"command\":\"users\""
-                + "}";
+            "{"
+            + "\"command\":\"post\","
+            + "\"group_id\":\"" + group + "\","
+            + "\"subject\":\"" + subject + "\","
+            + "\"body\":\"" + body + "\""
+            + "}";
 
         sendRequest(json);
     }
+
+    public void requestUsers() {
+
+        System.out.print("Group ID: ");
+        String group = keyboard.nextLine();
+
+        String json =
+            "{"
+            + "\"command\":\"users\","
+            + "\"group_id\":\""
+            + group
+            + "\""
+            + "}";
+
+        sendRequest(json);
+    }   
 
     public void joinGroup() {
 
@@ -103,7 +131,7 @@ public class Client {
                 "{"
                 + "\"command\":\"join\","
                 + "\"group_id\":\""
-                + id
+                + group
                 + "\""
                 + "}";
 
@@ -123,7 +151,7 @@ public class Client {
                 "{"
                 + "\"command\":\"leave\","
                 + "\"group_id\":\""
-                + group_id
+                + group
                 + "\""
                 + "}";
 
@@ -132,20 +160,22 @@ public class Client {
 
     public void retrieveMessage() {
 
-        System.out.print(
-                "Message ID: "
-        );
+        System.out.print("Group ID: ");
+        String group = keyboard.nextLine();
 
-        String id =
-                keyboard.nextLine();
+        System.out.print("Message ID: ");
+        String id = keyboard.nextLine();
 
         String json =
-                "{"
-                + "\"command\":\"message\","
-                + "\"message_id\":\""
-                + id
-                + "\""
-                + "}";
+            "{"
+            + "\"command\":\"message\","
+            + "\"group_id\":\""
+            + group
+            + "\","
+            + "\"message_id\":\""
+            + id
+            + "\""
+            + "}";
 
         sendRequest(json);
     }
@@ -191,7 +221,8 @@ public class Client {
             System.out.println("4. Users");
             System.out.println("5. Retrieve Message");
             System.out.println("6. Leave Group");
-            System.out.println("7. Exit");
+            System.out.println("7. Post Message");
+            System.out.println("8. Exit");
 
             System.out.print("> ");
 
@@ -225,14 +256,13 @@ public class Client {
                     break;
 
                 case "7":
+                    postMessage();
+                    break;
 
-                    sendRequest(
-                            "{\"command\":\"quit\"}"
-                    );
-
+                case "8":
+                    sendRequest("{\"command\":\"quit\"}");
                     disconnect();
                     return;
-
                 default:
                     System.out.println(
                             "Invalid option."
