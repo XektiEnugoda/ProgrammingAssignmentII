@@ -83,7 +83,7 @@ class ClientHandler:
             "groups": self.get_groups,
             "join": self.join_group,
             "post": self.post_message,
-            "users": self.get_users,
+            "users": self.get_user_list,
             "message": self.get_message,
             "leave": self.leave_group
         }
@@ -180,7 +180,7 @@ class ClientHandler:
             ]
             group["members"].append(self)               # add user to group list
             self.joined_groups.append(group_id)         # update user's list of groups for their view
-            recent_messages = group["messages"][-2:]    # get the last 2 messages efore user joined
+            recent_messages = group["messages"][-2:]    # get the last 2 messages before user joined
 
             other_members = [
                 member
@@ -208,6 +208,126 @@ class ClientHandler:
                     "username": self.username
                 })
             return True
-        
 
-    
+    def post_message(self, request):
+
+        # get group, subject, message content/main body
+        group_id = str(request.get("group_id", "1"))
+        subject = request.get("subject", "")
+        body = request.get("body", "")
+
+        # check group exists and user is in it
+        with server_lock:
+            if (group_id not in groups
+                or self not in groups[group_id]["members"]):
+                is_member = False
+            else:
+                is_member = True
+                group = groups[group_id]
+
+                # assign unique message ID in group only
+                message_id = len(group["messages"]) + 1
+
+                # new message
+                from datetime import datetime
+
+                new_message = {
+                    "id": message_id,
+                    "sender": self.username,
+                    "subject": subject,
+                    "body": body,
+                    "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S") # YYYY-MM-DD HR:MIN:SEC
+                }
+
+                group["messages"].append(new_message)       # save message in message list
+                members = list(group["members"])            # get list of current group members
+
+            # make sure user is in the group first to send message
+            if not is_member:
+                self.send_message({
+                    "status": "error",
+                    "message": "You must join this group first to send a message."
+                })
+
+            # confirm the message was posted
+            self.send_message({
+                "status": "success",
+                "message": "Message posted successfully.",
+                "message_id": message_id
+            })
+
+            # notify members about new message posted
+            for member in members:
+                if member != self:
+                    member.send_message({
+                        "type": "new_message",
+                        "id": message_id,
+                        "sender": self.username,
+                        "subject": subject,
+                        "date": new_message["date"]
+                    })
+
+    def get_user_list(self, request):
+        group_id = str(request.get("group_id", 1))
+
+        with server_lock:
+            if(group_id not in groups or self not in groups[group_id]["members"]):
+                user_list = None
+            else:
+                user_list = [
+                    member.username
+                    for member in groups[group_id]["members"]
+                ]
+
+        if user_list is None:
+            self.send_message({
+                "status": "error",
+                "message": "You are not a member of this group."
+            })
+            return
+
+        self.send_message({
+            "status": "success",
+            "users": user_list
+        })
+
+    def get_message(self, request):
+        group_id = str(request.get("group_id", "1"))
+        message_id = request.get("message_id")
+
+        with server_lock:
+            if(group_id not in groups or self not in groups[group_id]["members"]):
+                found_message = None
+                is_member = False
+
+            else:
+                is_member = True
+                found_message = None
+
+                # look through the group's messages
+                for message in groups[group_id]["messages"]:
+                    if message["id"] == message_id:
+                        found_message = message.copy()
+                        break
+
+        if not is_member:
+            self.send_message({
+                "status": "error",
+                "message": "You are not a member of this group."
+            })
+            return
+
+        # return message if it exists
+        if found_message:
+
+            self.send_message({
+                "status": "success",
+                "message": found_message
+            })
+
+        else:
+
+            self.send_message({
+                "status": "error",
+                "message": "Message ID not found."
+            })
