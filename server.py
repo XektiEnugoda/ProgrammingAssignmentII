@@ -364,4 +364,25 @@ class ClientHandler:
             "status": "success",
             "message": "You left " + groups[group_id]["name"]
         })
-        
+
+def main():
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.bind((HOST, PORT))
+    server.listen()
+
+    print(f"Server listening on port {PORT}")
+
+    while True:
+        client_socket, address = server.accept()
+
+        handler = ClientHandler(client_socket, address)
+
+        thread = threading.Thread(
+            target=handler.handle_client,
+            daemon=True
+        )
+        thread.start()
+
+
+if __name__ == "__main__":
+    main()
